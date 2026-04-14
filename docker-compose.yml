@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  evolution-api:
+    image: atendai/evolution-api:latest
+    container_name: evolution-api
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_URL=http://localhost:8080
+      - AUTHENTICATION_TYPE=apikey
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
+      - AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES=true
+      - DEL_INSTANCE=false
+      - QRCODE_LIMIT=30
+      - LANGUAGE=pt-BR
+      - DATABASE_ENABLED=false
+      - STORE_MESSAGES=false
+      - STORE_MESSAGE_UP=false
+      - STORE_CONTACTS=false
+      - WEBHOOK_GLOBAL_ENABLED=false
+    volumes:
+      - evolution_instances:/evolution/instances
+      - evolution_store:/evolution/store
+
+  subs-api:
+    build: .
+    container_name: subs-api
+    restart: always
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - EVOLUTION_API_URL=http://evolution-api:8080
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY}
+      - EVOLUTION_INSTANCE=${EVOLUTION_INSTANCE}
+      - MY_WHATSAPP_NUMBER=${MY_WHATSAPP_NUMBER}
+      - REMINDER_HOUR=${REMINDER_HOUR:-8}
+      - REMINDER_MINUTE=${REMINDER_MINUTE:-0}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - evolution-api
+
+volumes:
+  evolution_instances:
+  evolution_store:
